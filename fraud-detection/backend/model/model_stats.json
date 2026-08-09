@@ -1,0 +1,74 @@
+{
+  "Random Forest": {
+    "accuracy": 0.999263,
+    "precision": 0.759259,
+    "recall": 0.836735,
+    "f1_score": 0.796117,
+    "roc_auc": 0.968784,
+    "pr_auc": 0.864677,
+    "confusion_matrix": [
+      [
+        56838,
+        26
+      ],
+      [
+        16,
+        82
+      ]
+    ]
+  },
+  "Logistic Regression": {
+    "accuracy": 0.974264,
+    "precision": 0.05814,
+    "recall": 0.918367,
+    "f1_score": 0.109356,
+    "roc_auc": 0.969848,
+    "pr_auc": 0.724861,
+    "confusion_matrix": [
+      [
+        55406,
+        1458
+      ],
+      [
+        8,
+        90
+      ]
+    ]
+  },
+  "XGBoost": {
+    "accuracy": 0.996945,
+    "precision": 0.345528,
+    "recall": 0.867347,
+    "f1_score": 0.494186,
+    "roc_auc": 0.97597,
+    "pr_auc": 0.827005,
+    "confusion_matrix": [
+      [
+        56703,
+        161
+      ],
+      [
+        13,
+        85
+      ]
+    ]
+  },
+  "Ensemble": {
+    "accuracy": 0.997964,
+    "precision": 0.452632,
+    "recall": 0.877551,
+    "f1_score": 0.597222,
+    "roc_auc": 0.977187,
+    "pr_auc": 0.862662,
+    "confusion_matrix": [
+      [
+        56760,
+        104
+      ],
+      [
+        12,
+        86
+      ]
+    ]
+  }
+}
