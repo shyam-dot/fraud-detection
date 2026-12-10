@@ -1,0 +1,23 @@
+# Project configuration
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+backend/artifacts/*.joblib
+backend/artifacts/*.pkl
+backend/artifacts/sample_transactions.json
+backend/artifacts/model_metrics.json
+backend/artifacts/eda_report.json
+data/raw/
+data/processed/
+*.zip
+**/dist/
+backend/fraud_history.sqlite3
+.venv/
+.pytest_cache/
+*.tsbuildinfo
