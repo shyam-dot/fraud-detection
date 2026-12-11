@@ -53,7 +53,7 @@ def main():
     X, y = X.loc[dedup_index], y.loc[dedup_index]
     eda = {
         "source": "Kaggle Credit Card Fraud Detection Dataset 2023",
-        "source_url": "https://www.kaggle.com/datasets/nelgiriyewithana/credit-card-fraud-detection-dataset-2023",
+        "source_url": "https://www.kaggle.com/datasets/nelgiriyewithana/credit-card-fraud-detection-dataset-2023?utm_source=chatgpt.com",
         "rows_loaded": int(len(df)),
         "rows_used": int(len(X)),
         "feature_count": len(FEATURES),

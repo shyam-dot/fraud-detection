@@ -80,7 +80,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Clearline Fraud Intelligence API", version="1.0.0", lifespan=lifespan
+    title="Credit Card Fraud Detection API", version="1.0.0", lifespan=lifespan
 )
 origins = os.getenv(
     "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"

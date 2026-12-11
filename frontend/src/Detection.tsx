@@ -1,10 +1,8 @@
-import { useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import {
   AlertTriangle,
-  ArrowRight,
   Check,
   CloudUpload,
-  CreditCard,
   Download,
   FileSpreadsheet,
   LoaderCircle,
@@ -44,13 +42,13 @@ function ResultCard({
           </span>
           <div>
             <div
-              className={`text-[14px] font-semibold ${fraud ? "text-[#a74f3b]" : "text-[#19785e]"}`}
+              className={`text-lg font-semibold ${fraud ? "text-[#a74f3b]" : "text-[#19785e]"}`}
             >
               {fraud
-                ? "Potential fraud detected"
-                : "Transaction appears legitimate"}
+                ? "Model flagged this transaction"
+                : "Model classified this as legitimate"}
             </div>
-            <div className="mt-1 text-[10px] text-[#8897a3]">
+            <div className="mt-1 text-xs text-[#53635b]">
               {r.model_name} decision
             </div>
           </div>
@@ -58,8 +56,8 @@ function ResultCard({
         <div className="mt-5 rounded-xl bg-white/80 p-4">
           <div className="flex items-end justify-between">
             <div>
-              <div className="text-[9px] text-[#8997a4]">
-                Estimated fraud probability
+              <div className="text-sm text-[#53635b]">
+                Model-estimated fraud probability
               </div>
               <div
                 className={`mt-1 text-[29px] font-semibold tracking-[-.05em] ${fraud ? "text-[#bd6247]" : "text-[#21836a]"}`}
@@ -68,7 +66,7 @@ function ResultCard({
               </div>
             </div>
             <div className="text-right">
-              <div className="text-[9px] text-[#94a1ab]">
+              <div className="text-sm text-[#53635b]">
                 Transaction amount
               </div>
               <div className="mt-1 text-[13px] font-semibold">
@@ -84,13 +82,16 @@ function ResultCard({
               }}
             />
           </div>
-          <div className="mt-3 flex items-center justify-between text-[9px] text-[#92a0ab]">
+          <div className="mt-3 flex items-center justify-between text-xs text-[#53635b]">
             <span>Lower risk</span>
             <span>Higher risk</span>
           </div>
+          <p className="mt-3 text-sm leading-6 text-[#53635b]">
+            This percentage is the model’s estimated chance that the transaction belongs to the fraud class. It is a model score, not a guarantee.
+          </p>
         </div>
         <div
-          className={`mt-3 flex items-center gap-2 rounded-lg px-3 py-2 text-[9px] leading-4 ${fraud ? "bg-[#fff1ec] text-[#a95a46]" : "bg-[#eaf7f1] text-[#3b7964]"}`}
+          className={`mt-3 flex items-center gap-2 rounded-lg px-3 py-2 text-xs leading-5 ${fraud ? "bg-[#fff1ec] text-[#a95a46]" : "bg-[#eaf7f1] text-[#3b7964]"}`}
         >
           <Check size={13} className="shrink-0" />
           <span>
@@ -101,7 +102,7 @@ function ResultCard({
       </div>
       <button
         onClick={onExport}
-        className="mt-3 inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-[#e2e9ed] bg-white text-[10px] font-semibold text-[#566b7c]"
+        className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-[#e2e9ed] bg-white text-sm font-semibold text-[#566b7c]"
       >
         <Download size={13} />
         Download this result
@@ -132,8 +133,15 @@ export function Detection({
     [file, setFile] = useState<File | null>(null),
     [batch, setBatch] = useState<Prediction[]>([]),
     [batchName, setBatchName] = useState(""),
-    [drag, setDrag] = useState(false);
+    [drag, setDrag] = useState(false),
+    [sampleId, setSampleId] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  const selectedSample = samples.find((sample) => sample.sample_id === sampleId);
+  useEffect(() => {
+    if (samples.length && !samples.some((sample) => sample.sample_id === sampleId)) {
+      setSampleId(samples[0].sample_id);
+    }
+  }, [samples, sampleId]);
   const execute = async (s: Sample) => {
     setBusy(true);
     setError("");
@@ -191,99 +199,57 @@ export function Detection({
   };
   return (
     <>
-      <div className="mb-6">
-        <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-[#e8f7f2] px-2.5 py-1 text-[10px] font-semibold text-[#187f63]">
-          <ShieldCheck size={12} />
-          TRANSACTION SCREENING
+      <div className="mb-4 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-end">
+        <div>
+          <h2 className="text-xl font-semibold tracking-tight text-[#172923]">Evaluate a sample transaction</h2>
+          <p className="mt-1 text-sm text-[#53635b]">Choose a real example and model. PCA inputs stay hidden.</p>
         </div>
-        <h1 className="text-[26px] font-semibold tracking-[-.045em]">
-          Fraud detection
-        </h1>
-        <p className="mt-1 text-[12px] text-[#8391a0]">
-          Screen individual transactions or review an entire batch.
-        </p>
-      </div>
-      <div className="mb-4 flex max-w-max gap-1 rounded-xl border border-[#e9edf2] bg-white p-1">
-        <button className="rounded-lg bg-[#e9f6f2] px-4 py-2 text-[11px] font-semibold text-[#147e67]">
-          Single transaction
-        </button>
-        <button
-          onClick={() =>
-            document
-              .getElementById("batch-upload")
-              ?.scrollIntoView({ behavior: "smooth" })
-          }
-          className="rounded-lg px-4 py-2 text-[11px] font-medium text-[#718295] hover:bg-slate-50"
-        >
-          Bulk CSV upload
-        </button>
+        <a href="#batch-upload" className="inline-flex min-h-11 items-center text-sm font-medium text-[#176b50] underline decoration-[#a5c2b3] underline-offset-4 hover:decoration-[#176b50]">Have a CSV file? Upload transactions</a>
       </div>
       <div className="grid gap-4 xl:grid-cols-[1.22fr_.78fr]">
         <section className="rounded-2xl border border-[#e9edf2] bg-white p-5 sm:p-7">
           <div className="flex items-start justify-between">
             <div>
-              <h2 className="text-[14px] font-semibold">
-                Choose a sample transaction
-              </h2>
-              <p className="mt-1 text-[11px] text-[#8b99a7]">
-                Explore how the model evaluates real examples.
-              </p>
+              <h3 className="text-base font-semibold text-[#26362f]">Transaction sample</h3>
+              <p className="mt-1 text-sm text-[#53635b]">Real rows from the held-out test data.</p>
             </div>
             <span className="grid size-9 place-items-center rounded-xl bg-[#eef4fb] text-[#6484b3]">
-              <CreditCard size={17} />
+              <ShieldCheck size={17} />
             </span>
           </div>
-          <div className="mt-5 grid gap-2 sm:grid-cols-2">
-            {samples.slice(0, 8).map((s) => (
-              <button
-                key={s.sample_id}
-                onClick={() => execute(s)}
-                disabled={busy || !ready}
-                className="group rounded-xl border border-[#e9edf1] p-3 text-left transition hover:border-[#a5dccb] hover:bg-[#f7fcfa] disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-[9px] font-medium text-[#9aa7b4]">
-                    {s.sample_id}
-                  </span>
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[9px] font-semibold ${"bg-[#edf3f7] text-[#61788b]"}`}
-                  >
-                    {"Sample transaction"}
-                  </span>
-                </div>
-                <div className="mt-2 flex items-baseline justify-between">
-                  <span className="text-[14px] font-semibold tracking-tight">
-                    {fmtMoney(s.amount)}
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-[9px] font-semibold text-[#6b8b91] opacity-0 transition group-hover:opacity-100">
-                    Screen <ArrowRight size={11} />
-                  </span>
-                </div>
-              </button>
-            ))}
+          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="sample-transaction" className="mb-2 block text-sm font-medium text-[#26362f]">Choose a transaction</label>
+              <select id="sample-transaction" value={sampleId} onChange={(event) => setSampleId(event.target.value)} disabled={!samples.length || busy} className="h-12 w-full rounded-lg border border-[#cbd5ce] bg-white px-3 text-base text-[#182521] focus:border-[#176b50] focus:outline-none focus:ring-2 focus:ring-[#176b50]/20">
+                {!samples.length && <option value="">Loading real samples…</option>}
+                {samples.map((sample) => <option key={sample.sample_id} value={sample.sample_id}>{sample.sample_id} · {fmtMoney(sample.amount)}</option>)}
+              </select>
+            </div>
+            <div>
+              <span className="mb-2 block text-sm font-medium text-[#26362f]">Transaction amount</span>
+              <p className="flex h-12 items-center rounded-lg bg-[#f1f4f1] px-3 text-base font-semibold tabular-nums text-[#182521]">{selectedSample ? fmtMoney(selectedSample.amount) : "—"}</p>
+            </div>
           </div>
           {samples.length === 0 && (
-            <div className="mt-5 rounded-xl bg-[#f7f9fb] p-5 text-center text-[11px] text-[#91a0ad]">
+            <div className="mt-5 rounded-xl bg-[#f1f4f1] p-5 text-center text-sm text-[#53635b]">
               Train models to load real sample transactions.
             </div>
           )}
-          <div className="mt-5 flex flex-col gap-3 rounded-xl bg-[#f7f9fb] p-4 sm:flex-row sm:items-center">
+          <div className="mt-5 flex flex-col gap-4 rounded-xl bg-[#f1f4f1] p-4 sm:flex-row sm:items-end">
             <div className="min-w-0 flex-1">
               <label
                 htmlFor="prediction-model"
-                className="block text-[10px] font-semibold"
+                className="mb-2 block text-sm font-medium text-[#26362f]"
               >
                 Prediction model
               </label>
-              <p className="mt-1 text-[9px] text-[#8f9daa]">
-                Choose which model will evaluate the sample.
-              </p>
+              <p className="text-sm text-[#53635b]">Choose the classifier to run.</p>
             </div>
             <select
               id="prediction-model"
               value={model}
               onChange={(e) => setModel(e.target.value as ModelId)}
-              className="h-10 min-w-[190px] rounded-lg border border-[#e4eaf0] bg-white px-3 text-[11px] font-medium text-[#354a5e]"
+              className="h-12 min-w-[220px] rounded-lg border border-[#cbd5ce] bg-white px-3 text-base text-[#182521] focus:border-[#176b50] focus:outline-none focus:ring-2 focus:ring-[#176b50]/20"
             >
               {MODEL_OPTIONS.map(([id, n]) => (
                 <option key={id} value={id}>
@@ -291,18 +257,25 @@ export function Detection({
                 </option>
               ))}
             </select>
+            <button
+              onClick={() => selectedSample && execute(selectedSample)}
+              disabled={!selectedSample || busy || !ready}
+              className="inline-flex h-12 items-center justify-center rounded-lg bg-[#176b50] px-5 text-base font-semibold text-white hover:bg-[#11543d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#176b50] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-[#9aaba2]"
+            >
+              {busy ? "Evaluating…" : "Evaluate transaction"}
+            </button>
           </div>
         </section>
         <section className="rounded-2xl border border-[#e9edf2] bg-white p-5 sm:p-6">
           <div className="flex items-start justify-between">
             <div>
-              <h2 className="text-[14px] font-semibold">Latest result</h2>
-              <p className="mt-1 text-[11px] text-[#8b99a7]">
-                A clear risk readout for your transaction.
+              <h3 className="text-base font-semibold text-[#26362f]">Model result</h3>
+              <p className="mt-1 text-sm text-[#53635b]">
+                The score and decision from the selected model.
               </p>
             </div>
             {result && (
-              <span className="rounded-full bg-[#f2f5f7] px-2 py-1 text-[9px] text-[#778999]">
+              <span className="rounded-full bg-[#f2f5f7] px-2 py-1 text-xs text-[#53635b]">
                 Just now
               </span>
             )}
@@ -310,7 +283,7 @@ export function Detection({
           {busy && (
             <div className="my-10 flex flex-col items-center">
               <LoaderCircle className="animate-spin text-[#26876e]" />
-              <span className="mt-3 text-[11px] text-[#8493a2]">
+              <span className="mt-3 text-sm text-[#53635b]">
                 Evaluating transaction…
               </span>
             </div>
@@ -321,12 +294,11 @@ export function Detection({
                 <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-[#eef6f3] text-[#45957b]">
                   <Shield size={25} />
                 </div>
-                <div className="mt-4 text-[12px] font-semibold">
-                  Ready to screen
+                <div className="mt-4 text-base font-semibold text-[#26362f]">
+                  Select a sample to begin
                 </div>
-                <p className="mx-auto mt-1 max-w-[220px] text-[10px] leading-4 text-[#96a3af]">
-                  Select any real sample to see a model prediction and fraud
-                  probability.
+                <p className="mx-auto mt-1 max-w-[280px] text-sm leading-6 text-[#53635b]">
+                  The model returns a predicted class and fraud probability as a percentage.
                 </p>
               </div>
             </div>
@@ -337,12 +309,12 @@ export function Detection({
               onExport={() =>
                 saveCsv(
                   [result as unknown as Record<string, unknown>],
-                  "clearline-prediction.csv",
+                  "fraud-detection-prediction.csv",
                 )
               }
             />
           )}
-          <div className="mt-3 flex items-center gap-2 rounded-lg bg-[#f8fafb] px-3 py-2.5 text-[9px] leading-4 text-[#8b99a7]">
+          <div className="mt-3 flex items-center gap-2 rounded-lg bg-[#f1f4f1] px-3 py-3 text-sm leading-5 text-[#53635b]">
             <LockKeyhole size={13} className="shrink-0 text-[#7d929b]" />
             Anonymized PCA data stays behind the scenes. No manual entry needed.
           </div>
@@ -354,10 +326,10 @@ export function Detection({
       >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-[14px] font-semibold">
-              Bulk transaction screening
+            <h2 className="text-lg font-semibold">
+              Screen a CSV file
             </h2>
-            <p className="mt-1 text-[11px] text-[#8b99a7]">
+            <p className="mt-1 text-sm text-[#53635b]">
               Upload a CSV with Amount and V1–V28. Optional ID or Class columns
               are ignored.
             </p>
@@ -376,10 +348,10 @@ export function Detection({
                     ...s.features,
                     Amount: s.amount,
                   })),
-                "clearline-upload-template.csv",
+                "fraud-detection-upload-template.csv",
               );
             }}
-            className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-[#dfe7eb] px-3 text-[10px] font-semibold text-[#52697d] hover:bg-[#f7fafb]"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#bdc9c1] bg-white px-4 text-sm font-semibold text-[#26362f] hover:bg-[#f4f6f4]"
           >
             <Download size={14} />
             Download template
@@ -425,8 +397,8 @@ export function Detection({
               <div className="grid size-10 place-items-center rounded-xl bg-[#e8f7f1] text-[#21866b]">
                 <FileSpreadsheet size={18} />
               </div>
-              <div className="mt-2 text-[11px] font-semibold">{file.name}</div>
-              <div className="mt-0.5 text-[9px] text-[#8c9aa7]">
+              <div className="mt-2 text-sm font-semibold">{file.name}</div>
+              <div className="mt-0.5 text-xs text-[#53635b]">
                 {(file.size / 1024).toFixed(0)} KB · Click to replace
               </div>
             </>
@@ -435,18 +407,18 @@ export function Detection({
               <div className="grid size-10 place-items-center rounded-xl bg-[#eef3f7] text-[#7790a2]">
                 <CloudUpload size={19} />
               </div>
-              <div className="mt-2 text-[11px] font-semibold">
+              <div className="mt-2 text-sm font-semibold">
                 Drop your CSV here or{" "}
                 <span className="text-[#21846c]">browse files</span>
               </div>
-              <div className="mt-1 text-[9px] text-[#98a4af]">
+              <div className="mt-1 text-xs text-[#53635b]">
                 Up to 12 MB · 10,000 transactions · UTF-8 CSV
               </div>
             </>
           )}
         </div>
         <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="flex flex-1 items-center gap-2 text-[10px] text-[#8391a0]">
+          <div className="flex flex-1 items-center gap-2 text-sm text-[#53635b]">
             <span className="grid size-5 place-items-center rounded-full bg-[#eaf7f2] text-[#24866c]">
               ✓
             </span>
@@ -455,7 +427,7 @@ export function Detection({
           <button
             onClick={runBatch}
             disabled={busy || !file || !ready}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#137e68] px-5 text-[11px] font-semibold text-white transition hover:bg-[#106c58] disabled:cursor-not-allowed disabled:bg-[#b6c5c8]"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#137e68] px-5 text-sm font-semibold text-white transition hover:bg-[#106c58] disabled:cursor-not-allowed disabled:bg-[#b6c5c8]"
           >
             {busy ? (
               <LoaderCircle className="animate-spin" size={14} />
@@ -468,7 +440,7 @@ export function Detection({
         {batch.length > 0 && (
           <div className="mt-6 overflow-hidden rounded-xl border border-[#e9edf2]">
             <div className="flex flex-col justify-between gap-2 bg-[#f8fafb] px-4 py-3 sm:flex-row sm:items-center">
-              <div className="text-[11px] font-semibold">
+              <div className="text-sm font-semibold">
                 {batch.length.toLocaleString()} transactions screened{" "}
                 <span className="font-normal text-[#8d9aa7]">
                   · {batchName}
@@ -485,18 +457,18 @@ export function Detection({
                       model: x.model_name,
                       created_at: x.created_at,
                     })),
-                    "clearline-results.csv",
+                    "fraud-detection-results.csv",
                   )
                 }
-                className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-[#16836a]"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#176b50]"
               >
                 <Download size={13} />
                 Download results
               </button>
             </div>
             <div className="max-h-[290px] overflow-auto">
-              <table className="w-full text-left text-[10px]">
-                <thead className="sticky top-0 bg-white text-[9px] text-[#8e9ba8]">
+              <table className="w-full text-left text-sm">
+                <thead className="sticky top-0 bg-white text-xs text-[#53635b]">
                   <tr>
                     {[
                       "ROW",
@@ -534,7 +506,7 @@ export function Detection({
                 </tbody>
               </table>
               {batch.length > 100 && (
-                <div className="p-2 text-center text-[9px] text-[#8c99a5]">
+                <div className="p-2 text-center text-xs text-[#53635b]">
                   Showing first 100 rows. Download all results.
                 </div>
               )}

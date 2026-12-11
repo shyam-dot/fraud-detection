@@ -1,6 +1,4 @@
 export type ModelId = "logistic_regression" | "random_forest" | "xgboost";
-export type Page =
-  "Overview" | "Fraud detection" | "Model comparison" | "History";
 export type Metric = {
   name: string;
   accuracy: number;
@@ -57,7 +55,3 @@ export const fmtMoney = (n: number) =>
     maximumFractionDigits: 2,
   }).format(n);
 export const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
-export const dateLabel = (s: string) =>
-  new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(
-    new Date(s),
-  );

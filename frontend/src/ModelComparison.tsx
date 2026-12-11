@@ -1,226 +1,87 @@
-import { BarChart3, ShieldCheck } from "lucide-react";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Legend,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { MODEL_OPTIONS, pct, type Metric } from "./types";
-export function ModelComparison({
-  metrics,
-}: {
-  metrics: Record<string, Metric>;
-}) {
+
+export function ModelComparison({ metrics }: { metrics: Record<string, Metric> }) {
+  const models = MODEL_OPTIONS.map(([id, name]) => ({ id, name, result: metrics[id] })).filter((model) => model.result);
+  const chartData = models.map(({ name, result }) => ({
+    model: name,
+    "F1 score": result!.f1,
+    "ROC-AUC": result!.roc_auc,
+    "PR-AUC": result!.pr_auc,
+  }));
+
   return (
     <>
-      <div className="mb-6">
-        <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-[#edf3ff] px-2.5 py-1 text-[10px] font-semibold text-[#5873ae]">
-          <BarChart3 size={12} />
-          HOLDOUT EVALUATION
-        </div>
-        <h1 className="text-[26px] font-semibold tracking-[-.045em]">
-          Model comparison
-        </h1>
-        <p className="mt-1 text-[12px] text-[#8391a0]">
-          Three models evaluated on the same stratified holdout set.
-        </p>
+      <div className="mb-5">
+        <h2 className="text-xl font-semibold tracking-tight text-[#172923]">Model performance</h2>
+        <p className="mt-1 text-sm leading-6 text-[#53635b]">Each model was evaluated on the same stratified 20% test set. Scores are shown as percentages.</p>
       </div>
-      <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-[#e9edf2] bg-white px-4 py-3 text-[10px] text-[#788999]">
-        <span className="size-2 rounded-full bg-[#42c39a]" />
-        Real holdout metrics · 80/20 stratified split · Training-only
-        preprocessing · No SMOTE
-        {metrics.logistic_regression && (
-          <span className="ml-auto text-[#a0acb6]">
-            {metrics.logistic_regression.test_rows.toLocaleString()} test
-            transactions
-          </span>
-        )}
-      </div>
-      <div className="grid gap-3 lg:grid-cols-3">
-        {MODEL_OPTIONS.map(([id, name, desc]) => {
-          const m = metrics[id];
-          return (
-            <article
-              key={id}
-              className="rounded-2xl border border-[#e9edf2] bg-white p-5"
-            >
-              <div className="flex items-start justify-between">
-                <div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#eaf7f2] px-2 py-1 text-[9px] font-semibold text-[#25846b]">
-                    <span className="size-1.5 rounded-full bg-[#44c89b]" />
-                    EVALUATED
-                  </span>
-                  <h2 className="mt-3 text-[14px] font-semibold">{name}</h2>
-                  <p className="mt-1 text-[10px] text-[#8f9ca8]">{desc}</p>
+
+      {models.length ? (
+        <>
+          <div className="overflow-x-auto rounded-xl border border-[#dfe5e1] bg-white">
+            <table className="w-full min-w-[760px] text-left text-sm">
+              <caption className="sr-only">Holdout metrics for Logistic Regression, Random Forest, and XGBoost</caption>
+              <thead className="bg-[#f1f4f1] text-xs font-semibold text-[#425249]">
+                <tr>{["MODEL", "ACCURACY", "PRECISION", "RECALL", "F1 SCORE", "ROC-AUC", "PR-AUC"].map((heading) => <th key={heading} className="whitespace-nowrap px-4 py-3 font-medium">{heading}</th>)}</tr>
+              </thead>
+              <tbody>
+                {models.map(({ id, name, result }) => (
+                  <tr key={id} className="border-t border-[#e3e7e4]">
+                    <th scope="row" className="whitespace-nowrap px-4 py-4 font-semibold text-[#26362f]">{name}</th>
+                    <td className="px-4 py-4 tabular-nums">{pct(result!.accuracy)}</td>
+                    <td className="px-4 py-4 tabular-nums">{pct(result!.precision)}</td>
+                    <td className="px-4 py-4 tabular-nums">{pct(result!.recall)}</td>
+                    <td className="px-4 py-4 font-semibold tabular-nums">{pct(result!.f1)}</td>
+                    <td className="px-4 py-4 tabular-nums">{pct(result!.roc_auc)}</td>
+                    <td className="px-4 py-4 tabular-nums">{pct(result!.pr_auc)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <section className="mt-6 rounded-xl border border-[#dfe5e1] bg-white p-5" aria-labelledby="metric-chart-heading">
+            <div className="mb-4">
+              <h3 id="metric-chart-heading" className="text-base font-semibold text-[#26362f]">Score comparison</h3>
+              <p className="mt-1 text-sm text-[#53635b]">F1 balances precision and recall. ROC-AUC and PR-AUC summarize ranking quality across thresholds.</p>
+            </div>
+            <div className="h-[280px] w-full" role="img" aria-label="Bar chart comparing F1 score, ROC-AUC, and PR-AUC for the three models">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={chartData} margin={{ top: 8, right: 16, left: 0, bottom: 4 }}>
+                  <CartesianGrid stroke="#e8ede9" strokeDasharray="3 5" vertical={false} />
+                  <XAxis dataKey="model" tick={{ fontSize: 12, fill: "#53635b" }} tickLine={false} axisLine={{ stroke: "#cbd5ce" }} />
+                  <YAxis domain={[0, 1]} tickFormatter={(value) => `${Math.round(value * 100)}%`} tick={{ fontSize: 12, fill: "#53635b" }} tickLine={false} axisLine={false} />
+                  <Tooltip formatter={(value) => pct(Number(value))} contentStyle={{ border: "1px solid #dfe5e1", borderRadius: 8, fontSize: 13 }} />
+                  <Legend wrapperStyle={{ fontSize: 12, paddingTop: 10 }} />
+                  <Bar dataKey="F1 score" fill="#176b50" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="ROC-AUC" fill="#6b8275" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="PR-AUC" fill="#d29b3d" radius={[3, 3, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </section>
+
+          <details className="mt-4 rounded-xl border border-[#dfe5e1] bg-white p-4">
+            <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-[#26362f]">Confusion matrices</summary>
+            <p className="mb-4 text-sm text-[#53635b]">Rows are actual classes; columns are predicted classes.</p>
+            <div className="grid gap-5 md:grid-cols-3">
+              {models.map(({ id, name, result }) => (
+                <div key={id}>
+                  <h3 className="mb-2 text-sm font-semibold">{name}</h3>
+                  <table className="w-full border-collapse text-center text-sm">
+                    <thead><tr><th className="p-2 text-xs font-medium text-[#53635b]" /><th className="p-2 text-xs font-medium text-[#53635b]">Pred. legit</th><th className="p-2 text-xs font-medium text-[#53635b]">Pred. fraud</th></tr></thead>
+                    <tbody>{result!.confusion_matrix.map((row, index) => <tr key={index} className="border-t border-[#e3e7e4]"><th className="p-2 text-left text-xs font-medium text-[#53635b]">{index === 0 ? "Actual legit" : "Actual fraud"}</th>{row.map((value, cell) => <td key={cell} className="p-2 tabular-nums">{value.toLocaleString()}</td>)}</tr>)}</tbody>
+                  </table>
                 </div>
-                <span className="text-[9px] text-[#9aa6b0]">
-                  {m ? `n = ${m.test_rows.toLocaleString()}` : "—"}
-                </span>
-              </div>
-              {m ? (
-                <>
-                  <div className="mt-5 grid grid-cols-2 gap-2">
-                    {[
-                      ["Accuracy", m.accuracy],
-                      ["Precision", m.precision],
-                      ["Recall", m.recall],
-                      ["F1 score", m.f1],
-                      ["ROC–AUC", m.roc_auc],
-                      ["PR–AUC", m.pr_auc],
-                    ].map(([k, v]) => (
-                      <div
-                        key={String(k)}
-                        className="rounded-xl bg-[#f7f9fb] px-3 py-2.5"
-                      >
-                        <div className="text-[9px] text-[#8796a5]">{k}</div>
-                        <div className="mt-1 text-[16px] font-semibold tracking-tight">
-                          {pct(Number(v))}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="mt-4">
-                    <div className="mb-2 text-[9px] font-semibold tracking-[.1em] text-[#92a0ac]">
-                      CONFUSION MATRIX · ACTUAL CLASS BY ROW
-                    </div>
-                    <div className="grid grid-cols-2 gap-1.5 text-center text-[10px]">
-                      <div className="rounded-lg bg-[#e9f7f1] py-2.5">
-                        <strong>
-                          {m.confusion_matrix[0][0].toLocaleString()}
-                        </strong>
-                        <div className="mt-0.5 text-[8px] text-[#488a72]">
-                          Legitimate → Legitimate
-                        </div>
-                      </div>
-                      <div className="rounded-lg bg-[#fff4f0] py-2.5">
-                        <strong>
-                          {m.confusion_matrix[0][1].toLocaleString()}
-                        </strong>
-                        <div className="mt-0.5 text-[8px] text-[#bc7561]">
-                          Legitimate → Fraud
-                        </div>
-                      </div>
-                      <div className="rounded-lg bg-[#fff4f0] py-2.5">
-                        <strong>
-                          {m.confusion_matrix[1][0].toLocaleString()}
-                        </strong>
-                        <div className="mt-0.5 text-[8px] text-[#bc7561]">
-                          Fraud → Legitimate
-                        </div>
-                      </div>
-                      <div className="rounded-lg bg-[#e9f7f1] py-2.5">
-                        <strong>
-                          {m.confusion_matrix[1][1].toLocaleString()}
-                        </strong>
-                        <div className="mt-0.5 text-[8px] text-[#488a72]">
-                          Fraud → Fraud
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </>
-              ) : (
-                <div className="py-10 text-center text-[11px] text-[#98a4af]">
-                  Train models to view real metrics.
-                </div>
-              )}
-            </article>
-          );
-        })}
-      </div>
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <section className="rounded-2xl border border-[#e9edf2] bg-white p-5 sm:p-6">
-          <h2 className="text-[13px] font-semibold">Metric overview</h2>
-          <p className="mt-1 text-[10px] text-[#8e9ca9]">
-            Score comparison using the holdout set
-          </p>
-          <div className="mt-4 h-[265px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={MODEL_OPTIONS.map(([id, n]) => ({
-                  name: n.replace(" ", "\n"),
-                  Precision: metrics[id]?.precision || 0,
-                  Recall: metrics[id]?.recall || 0,
-                  "F1 score": metrics[id]?.f1 || 0,
-                  "PR-AUC": metrics[id]?.pr_auc || 0,
-                }))}
-                margin={{ top: 4, right: 5, left: -20, bottom: 5 }}
-              >
-                <CartesianGrid
-                  stroke="#eef1f4"
-                  vertical={false}
-                  strokeDasharray="3 5"
-                />
-                <XAxis
-                  dataKey="name"
-                  tick={{ fontSize: 9, fill: "#8796a4" }}
-                  tickLine={false}
-                  axisLine={false}
-                />
-                <YAxis
-                  domain={[0, 1]}
-                  tickFormatter={(v) => `${Math.round(v * 100)}%`}
-                  tick={{ fontSize: 9, fill: "#98a5b1" }}
-                  tickLine={false}
-                  axisLine={false}
-                />
-                <Tooltip
-                  formatter={(v) => pct(Number(v))}
-                  contentStyle={{ borderRadius: 12, fontSize: 10 }}
-                />
-                <Legend wrapperStyle={{ fontSize: 9 }} />
-                <Bar dataKey="Precision" fill="#7b9bee" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="Recall" fill="#43c39a" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="F1 score" fill="#efad59" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="PR-AUC" fill="#ba98de" radius={[3, 3, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </section>
-        <section className="rounded-2xl border border-[#e9edf2] bg-white p-5 sm:p-6">
-          <div className="flex items-center gap-2">
-            <ShieldCheck size={16} className="text-[#239273]" />
-            <h2 className="text-[13px] font-semibold">
-              How to read these scores
-            </h2>
-          </div>
-          <div className="mt-4 space-y-3">
-            {[
-              [
-                "Precision",
-                "Of all transactions flagged, how many were fraud. Higher precision means fewer false alerts.",
-              ],
-              [
-                "Recall",
-                "Of all actual fraudulent transactions, how many the model caught. Higher recall means fewer missed cases.",
-              ],
-              [
-                "ROC–AUC",
-                "How well scores separate both classes across thresholds.",
-              ],
-              [
-                "PR–AUC",
-                "Precision–recall performance, especially useful for fraud detection.",
-              ],
-            ].map(([title, copy]) => (
-              <div key={title} className="rounded-xl bg-[#f7f9fb] p-3">
-                <div className="text-[10px] font-semibold">{title}</div>
-                <p className="mt-1 text-[9px] leading-4 text-[#7e8e9c]">
-                  {copy}
-                </p>
-              </div>
-            ))}
-          </div>
-          <p className="mt-3 text-[9px] leading-4 text-[#a0aab4]">
-            Metrics reflect the dataset’s balanced class distribution.
-            Production fraud rates may differ.
-          </p>
-        </section>
-      </div>
+              ))}
+            </div>
+          </details>
+          <p className="mt-4 text-sm leading-6 text-[#53635b]">The dataset has balanced classes. These test-set scores describe the Kaggle data and may not reflect a real payment stream’s fraud rate.</p>
+        </>
+      ) : (
+        <p className="rounded-lg border border-[#dfe5e1] bg-white p-5 text-sm text-[#53635b]">Train the models to view their measured results.</p>
+      )}
     </>
   );
 }

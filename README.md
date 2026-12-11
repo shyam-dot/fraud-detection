@@ -1,10 +1,10 @@
-# Clearline — Credit card fraud detection
+# Credit card fraud detection
 
-A complete React + Vite + Tailwind dashboard backed by FastAPI and three trained fraud classifiers. The app uses real holdout data and real prediction pipelines built on Kaggle’s [Credit Card Fraud Detection Dataset 2023](https://www.kaggle.com/datasets/nelgiriyewithana/credit-card-fraud-detection-dataset-2023).
+A single-page transaction analysis tool built with React, Vite, Tailwind CSS, and FastAPI. It compares three trained fraud classifiers using real holdout data from Kaggle’s [Credit Card Fraud Detection Dataset 2023](https://www.kaggle.com/datasets/nelgiriyewithana/credit-card-fraud-detection-dataset-2023?utm_source=chatgpt.com). No account or login is required.
 
 ## What’s included
 
-- **Overview:** analyzed transactions, legitimate/fraud predictions, fraud rate, outcome breakdown, and seven-day activity.
+- **Dashboard summary:** recorded predictions and flagged transaction counts, shown after predictions are made.
 - **Fraud detection:** real sample transactions, selectable model, drag-and-drop CSV screening, validation, result table, and CSV export. The UI never asks users to enter anonymized PCA fields.
 - **Model comparison:** accuracy, precision, recall, F1, ROC-AUC, PR-AUC, confusion matrices, and visual comparison on the same holdout set.
 - **History:** searchable, persistent prediction history and export.
